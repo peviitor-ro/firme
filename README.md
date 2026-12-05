@@ -67,7 +67,7 @@ Apoi deschide http://localhost:5500.
 | Companie după CIF | `GET /v1/firme/company/?cif=` |
 | Adăugare valoare câmp | `POST /v1/firme/<câmp>/add/` |
 | Ștergere valoare câmp | `POST /v1/firme/<câmp>/delete/` |
-| Actualizare denumire | `PUT /v1/firme/company/add/` |
+| Actualizare denumire / `shouldScrape` | `PUT /v1/firme/company/add/` |
 
 Operațiile de scriere sunt trimise cu token-ul de autentificare.
 
@@ -99,4 +99,4 @@ Rulează manual din **Actions** (`workflow_dispatch`).
 ## Limitări cunoscute
 
 - Filtrarea „Cu/Fără website” încarcă momentan detaliile fiecărei firme din pagină (mai multe apeluri per pagină). Soluția corectă — filtrare server-side într-un singur apel — este urmărită în [peviitor-ro/api#1199](https://github.com/peviitor-ro/api/issues/1199).
-- Câmpul `shouldScrape` este pregătit în UI dar dezactivat până când API-ul îl returnează.
+- Companiile cu `shouldScrape=false` sunt ascunse din listă (filtrare în frontend) și rămân accesibile prin căutare CIF/nume, ca să poată fi reactivate din pagina de detalii. Filtrarea server-side poate veni după ce câmpul există explicit în schema Solr.
