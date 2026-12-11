@@ -295,6 +295,83 @@ function createScrapeToggle(company) {
   return wrapper;
 }
 
+// Checkbox for companies that refused scraping
+function createExcludeToggle(company) {
+  const URL_UPDATE = "https://api.peviitor.ro/v1/firme/company/add/";
+  const canEdit = window.authManager?.isAuthenticated();
+
+  const wrapper = document.createElement("div");
+    wrapper.className = 'scrape-toggle scrape-toggle--excluded'
+
+  const label = document.createElement("label");
+  const checkbox = document.createElement("input");
+  checkbox.type = "checkbox";
+  checkbox.checked = company.excludedFromScraping === true;
+  checkbox.disabled = !canEdit;
+  label.append(checkbox, "Compania nu este de acord cu scraping-ul");
+
+  const message = document.createElement("p");
+  message.setAttribute("role", "status");
+  let hideTimer;
+  if (!canEdit) message.textContent = "Autentifică-te pentru a modifica.";
+
+  checkbox.addEventListener("change", async () => {
+    const excludedFromScraping = checkbox.checked;
+
+    if (
+      excludedFromScraping &&
+      !confirm(
+        "Compania nu va mai fi scrăpuită și nu va mai apărea în listă. Continui?"
+      )
+    ) {
+      checkbox.checked = false;
+      return;
+    }
+
+    clearTimeout(hideTimer);
+    checkbox.disabled = true;
+    message.textContent = "Se salvează...";
+
+    try {
+      const response = await window.authManager.authenticatedFetch(URL_UPDATE, {
+        method: "PUT",
+        withAuth: true,
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          id: String(company.id),
+          excludedFromScraping,
+        }),
+      });
+      if (!response.ok) throw new Error(`Eroare server: ${response.status}`);
+
+      // Read the company again to confirm the value was really saved
+      const [saved] = await fetchJsonSafely(
+        `https://api.peviitor.ro/v1/firme/search/?id=${encodeURIComponent(company.id)}`
+      );
+      if (saved?.excludedFromScraping !== excludedFromScraping) {
+        throw new Error("Valoarea nu a fost salvată.");
+      }
+
+      if (excludedFromScraping) {
+        message.textContent = "Salvat. Compania nu va mai fi afișată în listă.";
+        setTimeout(() => (window.location.href = "index.html"), 2000);
+      } else {
+        message.textContent = "Salvat.";
+        checkbox.disabled = false;
+      }
+    } catch (error) {
+      console.error("Update excludedFromScraping failed:", error);
+      checkbox.checked = !checkbox.checked;
+      checkbox.disabled = false;
+      message.textContent = `Nu s-a putut salva. ${error.message}`;
+      hideTimer = setTimeout(() => (message.textContent = ""), 5000);
+    }
+  });
+
+  wrapper.append(label, message);
+  return wrapper;
+}
+
 // Load and render company details
 async function loadCompanyDetails() {
   const params = new URLSearchParams(window.location.search);
@@ -605,6 +682,8 @@ async function loadCompanyDetails() {
       otherData
       // TODO(shouldScrape): enable when the API accepts this field
       // createScrapeToggle(company),
+      // TODO(excludedFromScraping): enable when the API accepts this field
+      // createExcludeToggle(company),
     );
 
     cardContainer.replaceChildren(heading, details);

@@ -236,3 +236,12 @@ a {
 .scrape-toggle p:empty {
   display: none;
 }
+
+.scrape-toggle--excluded {
+  background-color: rgba(245, 179, 0, 0.12);
+  border-color: #f5b300;
+}
+
+.scrape-toggle--excluded input {
+  accent-color: #f5b300;
+}
