@@ -54,13 +54,37 @@ async function fetchJsonSafely(url) {
   throw new Error("Invalid server response.");
 }
 
+// location comes as ["judet: Ilfov", "localitate: ...", "adresa: ..."]
+function parseLocation(location) {
+  const result = {};
+  const items = Array.isArray(location) ? location : [location || ""];
+  items.forEach((item) => {
+    const text = String(item ?? "");
+    const index = text.indexOf(":");
+    if (index === -1) {
+      // old import format: "localitate, judet" or only "localitate"
+      const parts = text
+        .split(",")
+        .map((part) => part.trim())
+        .filter(Boolean);
+      if (parts.length > 1 && !result.judet) result.judet = parts.pop();
+      if (parts.length && !result.localitate) {
+        result.localitate = parts.join(", ");
+      }
+      return;
+    }
+    const value = text.slice(index + 1).trim();
+    if (value) result[text.slice(0, index).trim()] = value;
+  });
+  return result;
+}
+
 // Extract location
 function extractLocation(company, anaf = {}) {
+  const location = parseLocation(company.location);
   let localitate =
     anaf.localitate ||
-    (Array.isArray(company.location)
-      ? company.location[0]
-      : company.location) ||
+    location.localitate ||
     (Array.isArray(company.localitate)
       ? company.localitate[0]
       : company.localitate) ||
@@ -68,6 +92,7 @@ function extractLocation(company, anaf = {}) {
 
   let judet =
     anaf.judet ||
+    location.judet ||
     (Array.isArray(company.judet) ? company.judet[0] : company.judet);
 
   const rawAddress =
@@ -76,9 +101,7 @@ function extractLocation(company, anaf = {}) {
       ? company.adresa_completa[0]
       : company.adresa_completa) ||
     anaf.adresa ||
-    (Array.isArray(company.location)
-      ? company.location[0]
-      : company.location) ||
+    (Array.isArray(company.location) ? location.adresa : company.location) ||
     "";
 
   if (!judet && rawAddress) {
@@ -106,10 +129,6 @@ function extractLocation(company, anaf = {}) {
     if (matchLoc) {
       localitate = matchLoc[1].trim();
     }
-  }
-
-  if (!judet && localitate !== "Nespecificat") {
-    judet = localitate;
   }
 
   return {

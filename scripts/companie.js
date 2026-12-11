@@ -25,51 +25,36 @@ async function fetchJsonSafely(url) {
   throw new Error("Invalid server response.");
 }
 
-// Extract locality and county from company and ANAF data
-function extractLocation(company, anaf = {}) {
-  const mainLocation = company.location?.[0]; // string now, maybe object later
-  const stringLocation = typeof mainLocation === "string" ? mainLocation : "";
-
-  const localitate =
-    anaf.localitate ||
-    mainLocation?.localitate ||
-    stringLocation ||
-    (Array.isArray(company.localitate)
-      ? company.localitate[0]
-      : company.localitate) ||
-    "--";
-
-  let judet =
-    anaf.judet ||
-    mainLocation?.judet ||
-    (Array.isArray(company.judet) ? company.judet[0] : company.judet);
-
-  if (!judet) {
-    const rawAddress =
-      (Array.isArray(company.address) ? company.address[0] : company.address) ||
-      (Array.isArray(company.adresa_completa)
-        ? company.adresa_completa[0]
-        : company.adresa_completa) ||
-      anaf.adresa ||
-      "";
-    if (rawAddress) {
-      const parts = rawAddress
+// location comes as ["judet: Ilfov", "localitate: ...", "adresa: ..."]
+function parseLocation(location) {
+  const result = {};
+  const items = Array.isArray(location) ? location : [location || ""];
+  items.forEach((item) => {
+    const text = String(item ?? "");
+    const index = text.indexOf(":");
+    if (index === -1) {
+      // old import format: "localitate, judet" or only "localitate"
+      const parts = text
         .split(",")
-        .map((s) => s.trim())
+        .map((part) => part.trim())
         .filter(Boolean);
-      if (parts.length > 0) {
-        judet = parts[parts.length - 1];
+      if (parts.length > 1 && !result.judet) result.judet = parts.pop();
+      if (parts.length && !result.localitate) {
+        result.localitate = parts.join(", ");
       }
+      return;
     }
-  }
+    const value = text.slice(index + 1).trim();
+    if (value) result[text.slice(0, index).trim()] = value;
+  });
+  return result;
+}
 
-  if (!judet && localitate !== "--") {
-    judet = localitate;
-  }
-
+function extractLocation(company, anaf = {}) {
+  const location = parseLocation(company.location);
   return {
-    localitate: localitate || "--",
-    judet: judet || "--",
+    localitate: anaf.localitate || location.localitate || "--",
+    judet: anaf.judet || location.judet || "--",
   };
 }
 
@@ -434,12 +419,12 @@ async function loadCompanyDetails() {
         : status || "--";
 
     const adresa =
+      parseLocation(company.location).adresa ||
       (Array.isArray(company.address) ? company.address[0] : company.address) ||
       (Array.isArray(company.adresa_completa)
         ? company.adresa_completa[0]
         : company.adresa_completa) ||
       anaf.adresa ||
-      company.location?.[0]?.adresa ||
       "--";
 
     const { localitate, judet } = extractLocation(company, anaf);
