@@ -143,3 +143,82 @@ export async function fetchJsonSafely(url, options = {}) {
 
   throw new Error("Răspuns invalid primit de la server.");
 }
+
+/**
+ * location comes as ["judet: Ilfov", "localitate: ...", "adresa: ..."]
+ * (or the old import format "localitate, judet")
+ */
+export function parseLocation(location) {
+  const result = {};
+  const items = Array.isArray(location) ? location : [location || ""];
+  items.forEach((item) => {
+    const text = String(item ?? "");
+    const index = text.indexOf(":");
+    if (index === -1) {
+      // old import format: "localitate, judet" or only "localitate"
+      const parts = text
+        .split(",")
+        .map((part) => part.trim())
+        .filter(Boolean);
+      if (parts.length > 1 && !result.judet) result.judet = parts.pop();
+      if (parts.length && !result.localitate) {
+        result.localitate = parts.join(", ");
+      }
+      return;
+    }
+    const value = text.slice(index + 1).trim();
+    if (value) result[text.slice(0, index).trim()] = value;
+  });
+  return result;
+}
+
+/**
+ * Build the location array saved on the server.
+ * Empty fields are skipped.
+ */
+export function buildLocation({ judet, localitate, adresa }) {
+  const location = [];
+  if (judet && judet.trim()) location.push(`judet: ${judet.trim()}`);
+  if (localitate && localitate.trim()) {
+    location.push(`localitate: ${localitate.trim()}`);
+  }
+  if (adresa && adresa.trim()) location.push(`adresa: ${adresa.trim()}`);
+  return location;
+}
+
+const normalize = (text) =>
+  String(text || "")
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .trim()
+    .toLowerCase();
+
+/**
+ * Compare judet / localitate with the prefix of the full address
+ * ("România, Prahova, Comuna Măgurele, ..."). Returns warning messages.
+ */
+export function checkLocationConsistency({ judet, localitate, adresa }) {
+  const parts = String(adresa || "")
+    .split(",")
+    .map((part) => part.trim());
+  if (parts.length < 3 || normalize(parts[0]) !== "romania") return [];
+
+  const warnings = [];
+  if (judet && normalize(judet) !== normalize(parts[1])) {
+    warnings.push(`Județul nu corespunde cu adresa ("${parts[1]}").`);
+  }
+
+  if (localitate) {
+    const afterCounty = normalize(parts.slice(2).join(", "));
+    const wanted = normalize(localitate);
+    const matches =
+      afterCounty === wanted || afterCounty.startsWith(`${wanted},`);
+    if (!matches) {
+      const count = localitate.split(",").length;
+      warnings.push(
+        `Localitatea "${localitate.trim()}" nu corespunde cu adresa ("${parts.slice(2, 2 + count).join(", ")}").`,
+      );
+    }
+  }
+  return warnings;
+}

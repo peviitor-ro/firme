@@ -207,3 +207,7 @@ export async function updateScrapeFlagApi(firmId, companyName, field, value) {
 
   return result;
 }
+
+export function updateLocationApi(firmId, companyName, location) {
+  return updateScrapeFlagApi(firmId, companyName, "location", location);
+}

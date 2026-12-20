@@ -955,11 +955,12 @@
   border-radius: 8px;
   font-size: 0.9rem;
   outline: none;
-  background-color: var(--input-bg);
+  /* background-color: var(--input-bg); */
   color: var(--input-text);
   box-sizing: border-box;
   transition: all 0.3s ease-in-out;
   width: 100%;
+  background-color: var(--bg-card);
 }
 
 .input-group input::placeholder {
@@ -970,6 +971,15 @@
   background-color: var(--input-bg-focus);
   border-color: var(--input-border-focus);
   outline: none;
+}
+
+.input-group input:not(:disabled) {
+  border-color: var(--card-hover-border);
+}
+
+.input-group input:disabled {
+  background-color: var(--input-bg);
+  cursor: not-allowed;
 }
 
 .input-group .button-group {
@@ -1001,6 +1011,11 @@
 }
 .btn-update:hover {
   background-color: var(--btn-primary-hover);
+}
+
+.btn-update:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
 }
 
 .btn-add {
@@ -1111,4 +1126,82 @@
 
 .scrape-flag--excluded input {
   accent-color: #f5b300;
+}
+
+.location-warning {
+  font-size: 0.85rem;
+  color: #b45309;
+}
+
+.location-warning[hidden] {
+  display: none;
+}
+
+/* Location block: next to the company name, address wraps on several lines */
+.location-group {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  align-content: start;
+}
+
+.location-group > label,
+.location-group > .location-field--wide,
+.location-group > .location-warning,
+.location-group > .button-group,
+.location-group > .field-flash {
+  grid-column: 1 / -1;
+}
+
+.location-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.location-caption {
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+.location-group textarea {
+  padding: 0.65rem 0.75rem;
+  border: 1px solid var(--card-hover-border);
+  border-radius: 8px;
+  font-family: inherit;
+  font-size: 0.9rem;
+  line-height: 1.4;
+  color: var(--input-text);
+  background-color: var(--bg-card);
+  box-sizing: border-box;
+  width: 100%;
+  resize: vertical;
+  outline: none;
+}
+
+.location-group textarea:focus {
+  background-color: var(--input-bg-focus);
+  border-color: var(--input-border-focus);
+}
+
+.location-group textarea:disabled {
+  background-color: var(--input-bg);
+  cursor: not-allowed;
+}
+
+/* Overview: location shown as three readable lines, full width */
+[data-field="location"] {
+  grid-column: 1 / -1;
+}
+
+.location-lines {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+}
+
+.location-lines em {
+  font-style: normal;
+  font-weight: 600;
+  color: var(--text-secondary);
 }

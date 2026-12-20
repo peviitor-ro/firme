@@ -1,5 +1,9 @@
 // Admin Panel UI Component Rendering
-import { formatPhoneNumber } from "../utils.js";
+import {
+  formatPhoneNumber,
+  parseLocation,
+  checkLocationConsistency,
+} from "../utils.js";
 
 const IMPORTANT_OVERVIEW_KEYS = [
   "id",
@@ -46,6 +50,29 @@ const EDITABLE_FIELDS = [
 export function populateInfoField(fieldElement, fieldKey, rawValue) {
   const strong = document.createElement("strong");
   strong.textContent = `${fieldKey.toUpperCase()}:`;
+
+  if (fieldKey === "location") {
+    const parsed = parseLocation(rawValue);
+    const rows = [
+      ["Județ", parsed.judet],
+      ["Localitate", parsed.localitate],
+      ["Adresă", parsed.adresa],
+    ].filter(([, value]) => value);
+    if (rows.length === 0) return false;
+
+    const list = document.createElement("div");
+    list.className = "location-lines";
+    rows.forEach(([name, value]) => {
+      const line = document.createElement("div");
+      const label = document.createElement("em");
+      label.textContent = `${name}: `;
+      line.append(label, value);
+      list.appendChild(line);
+    });
+
+    fieldElement.replaceChildren(strong, list);
+    return true;
+  }
 
   const span = document.createElement("span");
   const values = Array.isArray(rawValue) ? rawValue : [rawValue];
@@ -148,6 +175,108 @@ export function setOverviewLoading(
 }
 
 /**
+ * Inputs for judet / localitate / adresa, saved together as `location`
+ */
+function createLocationSection(firm, isAuthenticated, onUpdateLocation) {
+  const group = document.createElement("div");
+  group.className = "input-group location-group";
+
+  const label = document.createElement("label");
+  const icon = document.createElement("i");
+  icon.className = "ri-map-pin-line";
+  label.append(icon, document.createTextNode(" Locație"));
+
+  const FIELDS = [
+    { key: "judet", placeholder: "Județ" },
+    { key: "localitate", placeholder: "Localitate" },
+    { key: "adresa", placeholder: "Adresă", multiline: true },
+  ];
+
+  const current = parseLocation(firm.location);
+  let saved = {};
+  const inputs = {};
+
+  const readValues = () =>
+    Object.fromEntries(FIELDS.map(({ key }) => [key, inputs[key].value]));
+
+  const flash = document.createElement("div");
+  flash.className = "field-flash";
+
+  const warning = document.createElement("div");
+  warning.className = "location-warning";
+
+  const btnGroup = document.createElement("div");
+  btnGroup.className = "button-group";
+
+  const updateBtn = document.createElement("button");
+  updateBtn.className = "btn-update";
+  const saveIcon = document.createElement("i");
+  saveIcon.className = "ri-save-line";
+  updateBtn.append(saveIcon, document.createTextNode(" Salvează adresa"));
+
+  // Button is active only when something changed
+  const refreshButton = () => {
+    const now = readValues();
+    const warnings = checkLocationConsistency(now);
+    const unchanged = FIELDS.every(
+      ({ key }) => now[key].trim() === (saved[key] || ""),
+    );
+
+    warning.textContent = warnings.join(" ");
+    warning.hidden = warnings.length === 0;
+    updateBtn.disabled = unchanged || warnings.length > 0;
+  };
+
+  group.appendChild(label);
+  FIELDS.forEach(({ key, placeholder, multiline }) => {
+    const wrap = document.createElement("div");
+    wrap.className = `location-field${multiline ? " location-field--wide" : ""}`;
+
+    const caption = document.createElement("span");
+    caption.className = "location-caption";
+    caption.textContent = placeholder;
+
+    const input = document.createElement(multiline ? "textarea" : "input");
+    if (multiline) {
+      input.rows = 2;
+    } else {
+      input.type = "text";
+    }
+    input.placeholder = placeholder;
+    input.value = current[key] || "";
+    input.disabled = !isAuthenticated;
+    input.addEventListener("input", refreshButton);
+    inputs[key] = input;
+    saved[key] = (current[key] || "").trim();
+
+    wrap.append(caption, input);
+    group.appendChild(wrap);
+  });
+  refreshButton();
+
+  if (isAuthenticated) {
+    updateBtn.onclick = async () => {
+      const values = readValues();
+      updateBtn.disabled = true;
+      const ok = await onUpdateLocation?.(firm, values, flash);
+      if (ok) {
+        FIELDS.forEach(({ key }) => (saved[key] = values[key].trim()));
+      }
+      refreshButton();
+    };
+    btnGroup.appendChild(updateBtn);
+  } else {
+    const notice = document.createElement("span");
+    notice.className = "admin-disabled-notice";
+    notice.textContent = "Autentificare necesară pentru editare";
+    btnGroup.appendChild(notice);
+  }
+
+  group.append(warning, btnGroup, flash);
+  return group;
+}
+
+/**
  * Checkboxes for noscraper and blocked
  */
 function createScrapeFlagsSection(firm, isAuthenticated, onToggleScrapeFlag) {
@@ -234,8 +363,14 @@ export function displayFirmAdminDetails(firms, callbacks = {}) {
   const list = document.getElementById("results");
   if (list) list.hidden = firms.length > 0;
 
-  const { onUpdateField, onDeleteField, onUpdateDenumire, onToggleScrapeFlag } =
-    callbacks;
+  const {
+    onUpdateField,
+    onDeleteField,
+    onUpdateDenumire,
+    onToggleScrapeFlag,
+    onUpdateLocation,
+  } = callbacks;
+
   const isAuthenticated =
     window.authManager && window.authManager.isAuthenticated();
 
@@ -411,6 +546,12 @@ export function displayFirmAdminDetails(firms, callbacks = {}) {
       denumireFlash,
     );
     formGrid.appendChild(denumireGroup);
+
+    formGrid.appendChild(
+      createLocationSection(firm, isAuthenticated, (f, values, flash) =>
+        onUpdateLocation(f, values, flash, card),
+      ),
+    );
 
     // 2. Dynamic Editable Fields
     EDITABLE_FIELDS.forEach(

@@ -1,11 +1,12 @@
 // Admin Panel Main Controller
-import { showFlash, formatPhoneNumber } from "./utils.js";
+import { showFlash, formatPhoneNumber, buildLocation } from "./utils.js";
 import {
   searchCompanyApi,
   addFieldApi,
   deleteFieldApi,
   updateDenumireApi,
   updateScrapeFlagApi,
+  updateLocationApi,
 } from "./admin/adminApi.js";
 import {
   displayFirmAdminDetails,
@@ -58,6 +59,7 @@ async function searchCompanyAdmin(queryValue = null) {
       onDeleteField: handleDeleteField,
       onUpdateDenumire: handleUpdateDenumire,
       onToggleScrapeFlag: handleToggleScrapeFlag,
+      onUpdateLocation: handleUpdateLocation,
     });
   } catch (error) {
     console.error("Search failed:", error);
@@ -294,6 +296,51 @@ async function handleToggleScrapeFlag(firm, field, value, flashArea) {
     console.error("Update scrape flag failed:", error);
     showFlash(flashArea, `Nu s-a putut salva: ${error.message}`, "error");
     return false;
+  }
+}
+
+/**
+ * Handle location update (judet / localitate / adresa).
+ * Returns true when the value was saved.
+ */
+async function handleUpdateLocation(firm, values, flashArea, card) {
+  const companyName = getCompanyName(firm);
+  if (!companyName) {
+    showFlash(
+      flashArea,
+      "Nu se poate salva: lipsește denumirea companiei.",
+      "error"
+    );
+    return false;
+  }
+
+  const location = buildLocation(values);
+  if (location.length === 0) {
+    showFlash(flashArea, "Completează cel puțin un câmp de locație.", "error");
+    return false;
+  }
+
+  setOverviewLoading(card, true, "Se actualizează adresa...");
+
+  try {
+    await updateLocationApi(firm.id, companyName, location);
+    firm.location = location;
+
+    const fieldElement = card.querySelector('[data-field="location"]');
+    if (fieldElement) populateInfoField(fieldElement, "location", location);
+
+    showFlash(flashArea, "Adresă actualizată cu succes!", "success");
+    return true;
+  } catch (error) {
+    console.error("Update location failed:", error);
+    showFlash(
+      flashArea,
+      `Eroare la actualizare adresă: ${error.message}`,
+      "error"
+    );
+    return false;
+  } finally {
+    setOverviewLoading(card, false);
   }
 }
 
