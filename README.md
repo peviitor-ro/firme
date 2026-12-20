@@ -95,8 +95,3 @@ Rulează manual din **Actions** (`workflow_dispatch`).
 - Nu se face push direct pe `main`; se folosesc branch-uri + Pull Request.
 - Pentru fiecare modificare, descrie în PR **ce** s-a schimbat și **de ce**.
 - Rulează `node --check scripts/<fișier>.js` înainte de commit pentru fișierele JS modificate.
-
-## Limitări cunoscute
-
-- Filtrarea „Cu/Fără website” încarcă momentan detaliile fiecărei firme din pagină (mai multe apeluri per pagină). Soluția corectă — filtrare server-side într-un singur apel — este urmărită în [peviitor-ro/api#1199](https://github.com/peviitor-ro/api/issues/1199).
-- Companiile cu `shouldScrape=false` sunt ascunse din listă (filtrare în frontend) și rămân accesibile prin căutare CIF/nume, ca să poată fi reactivate din pagina de detalii. Filtrarea server-side poate veni după ce câmpul există explicit în schema Solr.

@@ -112,7 +112,7 @@
 .sidebar-divider {
   height: 1px;
   background: var(--divider-color);
-  margin: 1.25rem 0;
+  margin: 1rem 0;
 }
 
 /* Sidebar Footer & Auth Component (Identical to index.html) */
@@ -427,6 +427,7 @@
   transition:
     background-color 0.3s ease-in-out,
     color 0.3s ease-in-out;
+  margin-left: auto;
 }
 
 .sidebar-logout-btn:hover {
@@ -525,6 +526,41 @@
   transition:
     background-color 0.3s ease-in-out,
     border-color 0.3s ease-in-out;
+}
+
+#adminSearchBlock {
+  flex: none;
+  gap: 0;
+}
+
+#adminSearchBlock .search-admin-form {
+  margin-bottom: 0;
+}
+
+#adminSearchBlock #errorMessage:empty {
+  display: none;
+}
+
+#adminSearchBlock #errorMessage:not(:empty) {
+  margin-top: 1rem;
+}
+
+#adminResult:empty {
+  display: none;
+}
+
+#adminResult .firm-admin-card:last-child {
+  margin-bottom: 0;
+}
+
+@media screen and (min-width: 900px) {
+  .content-area {
+    min-height: calc(100vh - 3rem);
+  }
+}
+
+#adminSearchBlock[hidden] {
+  display: none;
 }
 
 .admin-header {

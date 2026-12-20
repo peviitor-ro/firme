@@ -34,7 +34,7 @@ const EDITABLE_FIELDS = [
   },
   {
     key: "scraper",
-    label: "Scraper File",
+    label: "Scraper Repo",
     icon: "ri-code-line",
     placeholder: "Introduceți scraper",
   },
@@ -225,9 +225,14 @@ function createScrapeFlagsSection(firm, isAuthenticated, onToggleScrapeFlag) {
  * Render list of company editable cards into #firmDetailsContainer
  */
 export function displayFirmAdminDetails(firms, callbacks = {}) {
-  const container = document.getElementById("firmDetailsContainer");
+  const container =
+    document.getElementById("adminResult") ||
+    document.getElementById("firmDetailsContainer");
   if (!container) return;
   container.replaceChildren();
+
+  const list = document.getElementById("results");
+  if (list) list.hidden = firms.length > 0;
 
   const { onUpdateField, onDeleteField, onUpdateDenumire, onToggleScrapeFlag } =
     callbacks;

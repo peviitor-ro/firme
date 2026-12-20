@@ -33,7 +33,9 @@ async function searchCompanyAdmin(queryValue = null) {
   const inputEl = document.getElementById("searchId");
   const query = (queryValue !== null ? queryValue : inputEl ? inputEl.value : "").trim();
   const flashArea = document.getElementById("errorMessage");
-  const container = document.getElementById("firmDetailsContainer");
+  const container =
+    document.getElementById("adminResult") ||
+    document.getElementById("firmDetailsContainer");
 
   if (flashArea) flashArea.replaceChildren();
   if (container) container.replaceChildren();
@@ -298,6 +300,11 @@ async function handleToggleScrapeFlag(firm, field, value, flashArea) {
 // Initialise event listeners and check URL parameters on load
 document.addEventListener("DOMContentLoaded", () => {
   const searchForm = document.querySelector(".search-admin-form");
+  document.getElementById("searchId")?.addEventListener("input", (e) => {
+    if (e.target.value.trim()) return;
+    document.getElementById("adminResult")?.replaceChildren();
+    document.getElementById("results")?.removeAttribute("hidden");
+  });
   if (searchForm) {
     searchForm.addEventListener("submit", (e) => {
       e.preventDefault();

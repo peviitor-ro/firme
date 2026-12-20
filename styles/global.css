@@ -409,7 +409,7 @@ body.authenticated .sidebar-admin-wrapper {
 .sidebar-divider {
   height: 1px;
   background: var(--divider-color);
-  margin: 1.25rem 0;
+  margin: 1rem 0;
 }
 
 /* Sidebar Navigation Items */
@@ -786,6 +786,7 @@ body.authenticated .sidebar-admin-wrapper {
   transition:
     background-color 0.3s ease-in-out,
     color 0.3s ease-in-out;
+  margin-left: auto;
 }
 
 .sidebar-logout-btn:hover {

@@ -307,6 +307,9 @@ function updateAuthUI() {
     sidebarAdminWrapper.style.display = isAuth ? "block" : "none";
   }
 
+  const adminBlock = document.getElementById("adminSearchBlock");
+  if (adminBlock) adminBlock.hidden = !(isAuth && user);
+
   // 2. Update Sidebar Auth Container (YouTube-style footer)
   const sidebarAuth = document.getElementById("sidebarAuthContainer");
   if (sidebarAuth) {
@@ -334,25 +337,6 @@ function updateAuthUI() {
       statusSpan.className = "user-status";
       statusSpan.textContent = "Conectat";
 
-      info.append(role, statusSpan);
-      header.append(avatar, info);
-
-      const actions = document.createElement("div");
-      actions.className = "sidebar-user-actions";
-
-      const navBtn = document.createElement("a");
-      navBtn.className = "sidebar-admin-btn";
-      const navIcon = document.createElement("i");
-      if (isAdminPage) {
-        navBtn.href = "index.html";
-        navIcon.className = "ri-building-4-line";
-        navBtn.append(navIcon, document.createTextNode(" Catalog Firme"));
-      } else {
-        navBtn.href = "admin.html";
-        navIcon.className = "ri-settings-4-line";
-        navBtn.append(navIcon, document.createTextNode(" Panou Admin"));
-      }
-
       const logoutBtn = document.createElement("button");
       logoutBtn.className = "sidebar-logout-btn";
       logoutBtn.title = "Deconectare";
@@ -361,72 +345,12 @@ function updateAuthUI() {
       logoutIcon.className = "ri-logout-box-r-line";
       logoutBtn.appendChild(logoutIcon);
 
-      actions.append(navBtn, logoutBtn);
-      userCard.append(header, actions);
+      info.append(role, statusSpan);
+      header.append(avatar, info, logoutBtn);
 
-      // 2. Duplicated authentication component for testing purposes
-      const peviitorBox = document.createElement("div");
-      peviitorBox.className = "sidebar-auth-box";
+      userCard.append(header);
 
-      const peviitorHeader = document.createElement("div");
-      peviitorHeader.className = "sidebar-auth-header";
-      const peviitorHeaderIcon = document.createElement("i");
-      peviitorHeaderIcon.className = "ri-mail-send-line";
-      const peviitorHeaderSpan = document.createElement("span");
-      peviitorHeaderSpan.textContent = "Autentificare PeViitor";
-      peviitorHeader.append(peviitorHeaderIcon, peviitorHeaderSpan);
-
-      const peviitorDesc = document.createElement("p");
-      peviitorDesc.className = "sidebar-auth-desc";
-      peviitorDesc.textContent =
-        "Trimite link de autentificare pe email prin PeViitor.";
-
-      const peviitorToggleBtn = document.createElement("button");
-      peviitorToggleBtn.id = "sidebarPeViitorToggleBtn";
-      peviitorToggleBtn.className = "sidebar-auth-toggle-btn";
-      peviitorToggleBtn.onclick = toggleSidebarPeViitorForm;
-      const peviitorLoginIcon = document.createElement("i");
-      peviitorLoginIcon.className = "ri-login-box-line";
-      peviitorToggleBtn.append(
-        peviitorLoginIcon,
-        document.createTextNode(" Conectare"),
-      );
-
-      const peviitorForm = document.createElement("form");
-      peviitorForm.id = "sidebarPeViitorForm";
-      peviitorForm.className = "sidebar-login-form";
-      peviitorForm.autocomplete = "off";
-      peviitorForm.setAttribute("autocomplete", "off");
-      peviitorForm.style.display = "none";
-      peviitorForm.onsubmit = handleSidebarPeViitorLogin;
-
-      const { wrapper: peviitorInputWrapper } = createMaskedEmailInput({
-        id: "sidebarPeViitorEmail",
-        placeholder: "email@exemplu.com",
-      });
-
-      const peviitorSubmitBtn = document.createElement("button");
-      peviitorSubmitBtn.type = "submit";
-      peviitorSubmitBtn.className = "sidebar-login-submit-btn";
-      peviitorSubmitBtn.title = "Trimite link";
-      const peviitorSendIcon = document.createElement("i");
-      peviitorSendIcon.className = "ri-send-plane-fill";
-      peviitorSubmitBtn.appendChild(peviitorSendIcon);
-
-      peviitorForm.append(peviitorInputWrapper, peviitorSubmitBtn);
-
-      const peviitorMsgDiv = document.createElement("div");
-      peviitorMsgDiv.id = "sidebarPeViitorMsg";
-
-      peviitorBox.append(
-        peviitorHeader,
-        peviitorDesc,
-        peviitorToggleBtn,
-        peviitorForm,
-        peviitorMsgDiv,
-      );
-
-      sidebarAuth.replaceChildren(userCard, peviitorBox);
+      sidebarAuth.replaceChildren(userCard);
     } else {
       // 1. Primary authentication
       const authBox = document.createElement("div");

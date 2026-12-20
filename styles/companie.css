@@ -36,7 +36,14 @@ a {
   flex-direction: column;
   gap: 1.5rem;
   box-sizing: border-box;
-  transition: background-color 0.3s ease-in-out, border-color 0.3s ease-in-out;
+  transition:
+    background-color 0.3s ease-in-out,
+    border-color 0.3s ease-in-out;
+}
+@media screen and (min-width: 900px) {
+  #company-card {
+    min-height: calc(100vh - 3rem);
+  }
 }
 
 /* Heading section (Name & Status on same row) */

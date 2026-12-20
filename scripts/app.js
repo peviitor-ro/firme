@@ -1,8 +1,6 @@
 const input = document.getElementById("searchInput");
 const form = document.getElementById("customForm");
 const container = document.getElementById("firmDetailsContainer");
-const checkboxNoWebsite = document.getElementById("noWebsite");
-const checkboxHasWebsite = document.getElementById("hasWebsite");
 const filterHeader = document.querySelector(".right-header");
 const filterContainer = document.querySelector(".active-filters");
 const clearFiltersBtn = document.getElementById("clearFilters");
@@ -141,8 +139,8 @@ function getWebsiteValues(company) {
   const websites = Array.isArray(company.website)
     ? [...company.website]
     : company.website
-    ? [company.website]
-    : [];
+      ? [company.website]
+      : [];
 
   let anaf = {};
   if (Array.isArray(company.anafData) && company.anafData.length > 0) {
@@ -172,11 +170,11 @@ async function loadCompanyDetails(companies) {
     companiesWithIds.map(async (company) => {
       const response = await fetchJsonSafely(
         `https://api.peviitor.ro/v1/firme/search/?id=${encodeURIComponent(
-          company.id
-        )}`
+          company.id,
+        )}`,
       );
       return Array.isArray(response) ? response[0] : null;
-    })
+    }),
   );
 
   details.forEach((result, index) => {
@@ -186,7 +184,7 @@ async function loadCompanyDetails(companies) {
     } else if (result.status === "rejected") {
       console.warn(
         `Could not load details for company ${companiesWithIds[index].id}:`,
-        result.reason
+        result.reason,
       );
     }
   });
@@ -227,23 +225,19 @@ async function searchCompany(query = "", page = 1, rows = 20) {
       );
 
       if (data && Array.isArray(data.companies)) {
-        const isHidden = (c) => {
-          const v = (x) => String(Array.isArray(x) ? x[0] : (x ?? "")).trim().toLowerCase();
-          return v(c.blocked) === "yes" || v(c.noscraper) === "yes";
-        };
+        docs = data.companies.map((c) => ({
+          id: c.id,
+          company: c.name,
+          status: "activ",
+          blocked: c.blocked,
+          noscraper: c.noscraper,
+        }));
 
-        docs = data.companies
-          .map((c) => ({
-            id: c.id,
-            company: c.name,
-            status: "activ",
-            blocked: c.blocked,
-            noscraper: c.noscraper,
-          }))
-          // Hidden companies are not listed, but stay searchable by CIF/name
-          // so they can be re-enabled from their detail page.
-          .filter((company) => !isHidden(company));
         const total = data.total || docs.length;
+        const totalEl = document.getElementById("totalCompanies");
+        if (totalEl && data.total) {
+          totalEl.textContent = data.total.toLocaleString("ro-RO");
+        }
         totalPagesCount = Math.ceil(total / rows) || 1;
       }
     }
@@ -302,13 +296,6 @@ async function searchCompany(query = "", page = 1, rows = 20) {
 
     if (!actualQuery && docs.length > 0) {
       docs = await loadCompanyDetails(docs);
-      // Detail responses also carry blocked/noscraper; drop anything hidden by a
-      // concurrent change so it never reappears in the default list.
-      const isHidden = (c) => {
-        const v = (x) => String(Array.isArray(x) ? x[0] : (x ?? "")).trim().toLowerCase();
-        return v(c.blocked) === "yes" || v(c.noscraper) === "yes";
-      };
-      docs = docs.filter((company) => !isHidden(company));
     }
     // Search results keep blocked/noscraper companies visible so they can be
     // re-enabled from the detail page.
@@ -345,27 +332,8 @@ async function searchCompany(query = "", page = 1, rows = 20) {
   }
 }
 
-// Exclusive filter listeners
-checkboxNoWebsite.addEventListener("change", () => {
-  if (checkboxNoWebsite.checked) checkboxHasWebsite.checked = false;
-  renderCompanies(applyFilters(allCompanies));
-  updateActiveFiltersUI();
-});
-
-checkboxHasWebsite.addEventListener("change", () => {
-  if (checkboxHasWebsite.checked) checkboxNoWebsite.checked = false;
-  renderCompanies(applyFilters(allCompanies));
-  updateActiveFiltersUI();
-});
-
 // Apply website filters
 function applyFilters(companies) {
-  if (checkboxNoWebsite.checked) {
-    return companies.filter((company) => getWebsiteValues(company).length === 0);
-  }
-  if (checkboxHasWebsite.checked) {
-    return companies.filter((company) => getWebsiteValues(company).length > 0);
-  }
   return companies;
 }
 
@@ -542,20 +510,6 @@ function updateActiveFiltersUI() {
 
   const filters = [];
 
-  if (checkboxHasWebsite.checked) {
-    filters.push({
-      label: "Firme cu Website",
-      id: "hasWebsite",
-    });
-  }
-
-  if (checkboxNoWebsite.checked) {
-    filters.push({
-      label: "Firme fără Website",
-      id: "noWebsite",
-    });
-  }
-
   filters.forEach((filter) => {
     const span = document.createElement("span");
     span.classList.add("active-filter");
@@ -583,8 +537,6 @@ filterContainer.addEventListener("click", (e) => {
   const btn = e.target.closest("button");
   if (btn) {
     const id = btn.getAttribute("data-id");
-    if (id === "hasWebsite") checkboxHasWebsite.checked = false;
-    if (id === "noWebsite") checkboxNoWebsite.checked = false;
     renderCompanies(applyFilters(allCompanies));
     updateActiveFiltersUI();
   }
@@ -592,8 +544,6 @@ filterContainer.addEventListener("click", (e) => {
 
 // Clear all active filters
 clearFiltersBtn.addEventListener("click", () => {
-  checkboxHasWebsite.checked = false;
-  checkboxNoWebsite.checked = false;
   updateActiveFiltersUI();
   renderCompanies(applyFilters(allCompanies));
 });
