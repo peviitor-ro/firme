@@ -17,10 +17,17 @@ import {
 function isValidHttpUrl(value) {
   try {
     const url = new URL(value);
+    if (url.protocol !== "http:" && url.protocol !== "https:") return false;
+    if (value.includes("@")) return false;
+
+    const labels = url.hostname.split(".");
+    const tld = labels[labels.length - 1];
+    const validLabel = /^[a-z0-9]([a-z0-9-]*[a-z0-9])?$/i;
+
     return (
-      (url.protocol === "http:" || url.protocol === "https:") &&
-      !value.includes("@") &&
-      url.hostname.includes(".")
+      labels.length >= 2 &&
+      labels.every((label) => validLabel.test(label)) &&
+      /^[a-z][a-z0-9-]+$/i.test(tld)
     );
   } catch {
     return false;
